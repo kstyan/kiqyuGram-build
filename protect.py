@@ -30,9 +30,11 @@ def package(source, destination):
         target = Path(tmp) / "sealed.7z"
         if invoke(["a", "-t7z", "-mx=0", "-mhe=on", "-p", str(target), source.name], password):
             raise SystemExit("Could not encrypt the file.")
-        if invoke(["t", "-p", str(target)], password):
+        # On read, a bare -p selects an empty password. Let the encrypted
+        # header trigger the password prompt so 7zz reads it from stdin.
+        if invoke(["t", str(target)], password):
             raise SystemExit("The encrypted archive failed its integrity test.")
-        if invoke(["t", "-p", str(target)], "invalid") == 0:
+        if invoke(["t", str(target)], "invalid") == 0:
             raise SystemExit("Refusing to upload an unprotected archive.")
         target.replace(destination)
     print("Password-protected archive verified.")
