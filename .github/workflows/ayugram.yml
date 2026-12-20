@@ -1,0 +1,43 @@
+name: AyuGram iOS 13.5
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select Xcode and 7-Zip
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.1.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos metal --version || xcodebuild -downloadComponent MetalToolchain
+          command -v 7zz || brew install sevenzip
+      - name: Check archive protection with a sample
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: python3 protect.py check
+      - name: Prepare and test sources
+        run: python3 build.py --prepare
+      - name: Build and verify ARM64 IPA
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_PAIR_SHA256: ${{ secrets.TELEGRAM_PAIR_SHA256 }}
+        run: python3 protect.py build
+      - name: Encrypt and verify the archive
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: python3 protect.py seal
+      - name: Upload encrypted file only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: output/AyuGram-13.5-arm64.7z
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
