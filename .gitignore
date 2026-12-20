@@ -1,0 +1,15 @@
+/Telegram-iOS/
+/output/
+*.ipa
+*.p12
+*.mobileprovision
+*.key
+*.pem
+.env
+__pycache__/
+
+*.7z
+*.zip
+*.log
+.env.*
+.DS_Store
